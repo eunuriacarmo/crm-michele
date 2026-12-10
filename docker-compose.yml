@@ -1,0 +1,89 @@
+# CRM Michele Grave — projeto SEPARADO do Mi Responde.
+# - Não publica nenhuma porta no servidor (nada de 80/443/5432/6379 aqui).
+# - Entra na internet pelo Traefik que já existe, apenas por etiquetas (labels).
+# - Banco, Redis e arquivos próprios, com limite de memória e CPU.
+name: crm-michele
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: crm
+      POSTGRES_PASSWORD: ${CRM_DB_PASSWORD}
+      POSTGRES_DB: crm_dev
+    volumes:
+      - crm_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U crm -d crm_dev"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    mem_limit: 384m
+    cpus: 0.5
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: redis-server --maxmemory 64mb --maxmemory-policy allkeys-lru
+    volumes:
+      - crm_redis_data:/data
+    mem_limit: 96m
+    cpus: 0.25
+
+  api:
+    image: crm-michele-api:${CRM_VERSION}
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    environment:
+      NODE_ENV: production
+      NODE_OPTIONS: --max-old-space-size=384
+      API_PORT: 3333
+      DATABASE_URL: postgresql://crm:${CRM_DB_PASSWORD}@db:5432/crm_dev
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: ${CRM_JWT_SECRET}
+      JWT_REFRESH_SECRET: ${CRM_JWT_REFRESH_SECRET}
+      JWT_EXPIRES_IN: 15m
+      JWT_REFRESH_EXPIRES_IN: 7d
+      CORS_ORIGINS: https://${CRM_WEB_HOST}
+      ALLOW_REGISTRATION: ${CRM_ALLOW_REGISTRATION:-false}
+      TZ: America/Sao_Paulo
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.crm-api.rule=Host(`${CRM_API_HOST}`)
+      - traefik.http.routers.crm-api.entrypoints=websecure
+      - traefik.http.routers.crm-api.tls.certresolver=letsencrypt
+      - traefik.http.services.crm-api.loadbalancer.server.port=3333
+      - traefik.http.routers.crm-api-http.rule=Host(`${CRM_API_HOST}`)
+      - traefik.http.routers.crm-api-http.entrypoints=web
+      - traefik.http.routers.crm-api-http.middlewares=crm-https
+    mem_limit: 512m
+    cpus: 0.5
+
+  web:
+    image: crm-michele-web:${CRM_VERSION}
+    restart: unless-stopped
+    depends_on:
+      - api
+    environment:
+      TZ: America/Sao_Paulo
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.crm-web.rule=Host(`${CRM_WEB_HOST}`)
+      - traefik.http.routers.crm-web.entrypoints=websecure
+      - traefik.http.routers.crm-web.tls.certresolver=letsencrypt
+      - traefik.http.services.crm-web.loadbalancer.server.port=3000
+      - traefik.http.routers.crm-web-http.rule=Host(`${CRM_WEB_HOST}`)
+      - traefik.http.routers.crm-web-http.entrypoints=web
+      - traefik.http.routers.crm-web-http.middlewares=crm-https
+      - traefik.http.middlewares.crm-https.redirectscheme.scheme=https
+    mem_limit: 384m
+    cpus: 0.5
+
+volumes:
+  crm_db_data:
+  crm_redis_data:
