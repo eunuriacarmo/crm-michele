@@ -2,6 +2,7 @@ import { Injectable, Logger, NotFoundException, BadRequestException } from '@nes
 import * as crypto from 'crypto';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AutomationsService } from '../automations/automations.service';
+import { FlowService } from '../automations/flow.service';
 import { CreateInboundWebhookDto, UpdateInboundWebhookDto } from './dto/inbound-webhook.dto';
 import { extractPayload } from './payload-extractor';
 
@@ -12,6 +13,7 @@ export class InboundWebhooksService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly automations: AutomationsService,
+    private readonly flows: FlowService,
   ) {}
 
   // ─── Administração (usuário logado) ────────────────────────
@@ -90,9 +92,17 @@ export class InboundWebhooksService {
     let error: string | undefined;
 
     try {
-      const outcome = await this.processLead(hook, extracted);
-      status = outcome.leadId ? 'SUCCESS' : 'IGNORED';
-      result = outcome.message;
+      // Webhook do tipo "FLOW": não cria lead sozinho; quem decide tudo são as automações ligadas.
+      if (hook.provider === 'FLOW') {
+        const feitos = await this.flows.runForWebhook(hook.organizationId, hook.id, body ?? {});
+        status = feitos.length ? 'SUCCESS' : 'IGNORED';
+        result = feitos.length ? feitos.join(' | ') : 'Recebido; nenhuma automação ligada serviu para este corpo.';
+      } else {
+        const outcome = await this.processLead(hook, extracted);
+        status = outcome.leadId ? 'SUCCESS' : 'IGNORED';
+        result = outcome.message;
+        await this.flows.runForWebhook(hook.organizationId, hook.id, body ?? {});
+      }
     } catch (err: any) {
       status = 'FAILED';
       error = err.message;

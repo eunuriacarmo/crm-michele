@@ -8,4 +8,8 @@ export class CreatePipelineDto {
   @IsString()
   @IsOptional()
   description?: string;
+
+  @IsString()
+  @IsOptional()
+  folderId?: string;
 }
