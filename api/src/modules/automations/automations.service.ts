@@ -7,6 +7,7 @@ import { NotificationType } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CreateAutomationDto } from './dto/create-automation.dto';
 import { UpdateAutomationDto } from './dto/update-automation.dto';
+import { FlowService } from './flow.service';
 
 const MAX_DEPTH = 3;
 
@@ -14,7 +15,10 @@ const MAX_DEPTH = 3;
 export class AutomationsService {
   private readonly logger = new Logger(AutomationsService.name);
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly flow: FlowService,
+  ) {}
 
   // ─── CRUD ──────────────────────────────────────────────────
 
@@ -458,9 +462,11 @@ export class AutomationsService {
         return 'Notificação enviada';
       }
 
-      default:
-        this.logger.warn(`Unknown action type: ${action.type}`);
-        throw new Error(`Tipo de ação desconhecido: ${action.type}`);
+      default: {
+        // Passos novos (produto, clonar negócio, ganhar, WhatsApp inerte…) ficam no motor de fluxos.
+        const r = await this.flow.executarPasso(action, { orgId: lead.organizationId, leadId: lead.id, payload: {} });
+        return r.texto;
+      }
     }
   }
 

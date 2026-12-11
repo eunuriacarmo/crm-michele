@@ -850,3 +850,19 @@ model LossReason {
   @@unique([organizationId, name])
   @@map("loss_reasons")
 }
+
+// Passos de automação que ficam esperando (ex.: "esperar 24 horas") antes de continuar.
+model FlowWait {
+  id         String    @id @default(cuid())
+  ruleId     String    @map("rule_id")
+  leadId     String?   @map("lead_id")
+  payload    Json
+  nextIndex  Int       @map("next_index")
+  runAt      DateTime  @map("run_at")
+  status     String    @default("PENDING") // PENDING | DONE | FAILED | CANCELED
+  error      String?
+  createdAt  DateTime  @default(now()) @map("created_at")
+
+  @@index([status, runAt])
+  @@map("flow_waits")
+}
