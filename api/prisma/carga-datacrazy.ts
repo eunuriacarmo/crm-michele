@@ -47,7 +47,7 @@ async function main() {
         position: posicaoFunil++,
         folderId: pastaId.get(f.pasta),
         statuses: {
-          create: f.etapas.map((nome, i) => ({ name: nome, color: CORES[i % CORES.length], position: i, isDefault: i === 0 })),
+          create: f.etapas.map((nome, i) => ({ name: nome, color: CORES[i % CORES.length], position: i, isDefault: i === 0, isMeeting: nome === 'SE' || nome === 'Sessão estratégica' })),
         },
       },
     });
