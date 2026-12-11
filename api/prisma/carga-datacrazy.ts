@@ -17,7 +17,7 @@ const CORES = ['#6366F1', '#3B82F6', '#06B6D4', '#10B981', '#F59E0B', '#F97316',
 
 async function main() {
   const slug = process.env.ORG_SLUG;
-  const orgs = await prisma.organization.findMany(slug ? { where: { slug } } : {});
+  const orgs = await prisma.organization.findMany({ where: slug ? { slug } : undefined });
   if (orgs.length !== 1) {
     console.error(`Encontrei ${orgs.length} organizações. Informe ORG_SLUG. Opções: ${(await prisma.organization.findMany()).map((o) => o.slug).join(', ')}`);
     process.exit(1);

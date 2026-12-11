@@ -11,7 +11,7 @@ const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: proc
 
 async function main() {
   const slug = process.env.ORG_SLUG;
-  const orgs = await prisma.organization.findMany(slug ? { where: { slug } } : {});
+  const orgs = await prisma.organization.findMany({ where: slug ? { slug } : undefined });
   if (orgs.length !== 1) {
     console.error(`Encontrei ${orgs.length} organizações. Informe ORG_SLUG.`);
     process.exit(1);
