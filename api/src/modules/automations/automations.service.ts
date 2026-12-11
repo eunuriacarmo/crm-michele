@@ -30,7 +30,7 @@ export class AutomationsService {
         trigger: dto.trigger as any,
         conditions: dto.conditions as any,
         actions: dto.actions as any,
-        isActive: dto.isActive ?? true,
+        isActive: dto.isActive ?? false,
       },
     });
   }

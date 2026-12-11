@@ -37,6 +37,7 @@ export class PipelinesService {
         organizationId: orgId,
         name: dto.name,
         description: dto.description,
+        folderId: dto.folderId || null,
         position: count,
         statuses: {
           create: DEFAULT_STATUSES,
@@ -51,6 +52,7 @@ export class PipelinesService {
       where: { organizationId: orgId, deletedAt: null },
       include: {
         statuses: { orderBy: { position: 'asc' } },
+        folder: true,
         _count: { select: { statuses: true } },
       },
       orderBy: { position: 'asc' },

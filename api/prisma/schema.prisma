@@ -109,11 +109,13 @@ model Pipeline {
   position       Int       @default(0)
   currency       String    @default("BRL")
   isArchived     Boolean   @default(false) @map("is_archived")
+  folderId       String?   @map("folder_id")
   createdAt      DateTime  @default(now()) @map("created_at")
   updatedAt      DateTime  @updatedAt @map("updated_at")
   deletedAt      DateTime? @map("deleted_at")
 
   organization         Organization          @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  folder               PipelineFolder?       @relation(fields: [folderId], references: [id], onDelete: SetNull)
   statuses             PipelineStatus[]
   transitionRules      TransitionRule[]
   leads                Lead[]
@@ -259,6 +261,7 @@ model Lead {
   attachments      Attachment[]
   tracking         LeadTracking?
   score            LeadScore?
+  products         LeadProduct[]
 
   @@index([organizationId, pipelineId, statusId, deletedAt])
   @@index([organizationId, assigneeId, deletedAt])
@@ -340,6 +343,8 @@ model Tag {
   organizationId String   @map("organization_id")
   name           String
   color          String   @default("#6B7280")
+  group          String?
+  description    String?
   createdAt      DateTime @default(now()) @map("created_at")
   updatedAt      DateTime @updatedAt @map("updated_at")
 
@@ -579,7 +584,7 @@ model AutomationRule {
   pipelineId     String?   @map("pipeline_id")
   name           String
   description    String?
-  isActive       Boolean   @default(true) @map("is_active")
+  isActive       Boolean   @default(false) @map("is_active")
   folder         String?
   labels         Json      @default("[]")
   trigger        Json
@@ -786,4 +791,62 @@ model BackupLog {
 
   @@index([organizationId, createdAt])
   @@map("backup_logs")
+}
+
+// ─── Estrutura herdada do Data Crazy ────────────────────────
+
+model PipelineFolder {
+  id             String   @id @default(cuid())
+  organizationId String   @map("organization_id")
+  name           String
+  position       Int      @default(0)
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  pipelines Pipeline[]
+
+  @@unique([organizationId, name])
+  @@map("pipeline_folders")
+}
+
+model Product {
+  id             String   @id @default(cuid())
+  organizationId String   @map("organization_id")
+  name           String
+  sku            String?
+  priceCents     Int      @default(0) @map("price_cents")
+  isActive       Boolean  @default(true) @map("is_active")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  leads LeadProduct[]
+
+  @@unique([organizationId, name])
+  @@map("products")
+}
+
+model LeadProduct {
+  id         String   @id @default(cuid())
+  leadId     String   @map("lead_id")
+  productId  String   @map("product_id")
+  quantity   Int      @default(1)
+  priceCents Int      @default(0) @map("price_cents")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  lead    Lead    @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id], onDelete: Restrict)
+
+  @@index([leadId])
+  @@map("lead_products")
+}
+
+model LossReason {
+  id             String   @id @default(cuid())
+  organizationId String   @map("organization_id")
+  name           String
+  requiresNote   Boolean  @default(false) @map("requires_note")
+  position       Int      @default(0)
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  @@unique([organizationId, name])
+  @@map("loss_reasons")
 }

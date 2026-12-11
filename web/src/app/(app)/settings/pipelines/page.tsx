@@ -39,10 +39,16 @@ interface Status {
   isMeeting?: boolean;
 }
 
+interface Pasta {
+  id: string;
+  name: string;
+}
+
 interface Pipeline {
   id: string;
   name: string;
   description?: string;
+  folderId?: string | null;
   statuses: Status[];
 }
 
@@ -50,10 +56,10 @@ interface Pipeline {
 function StatusFlags({ status }: { status: Status }) {
   const flags: { key: keyof Status; label: string }[] = [
     { key: 'isMql', label: 'MQL' },
-    { key: 'isMeeting', label: 'Meeting' },
+    { key: 'isMeeting', label: 'Reunião' },
     { key: 'isFinal', label: 'Final' },
-    { key: 'isWon', label: 'Won' },
-    { key: 'isDefault', label: 'Default' },
+    { key: 'isWon', label: 'Ganho' },
+    { key: 'isDefault', label: 'Inicial' },
   ];
 
   return (
@@ -94,17 +100,17 @@ function EditStatusRow({
           value={name}
           onChange={(e) => setName(e.target.value)}
           className="h-7 text-sm max-w-48"
-          placeholder="Nome do status"
+          placeholder="Nome da etapa"
         />
         <ColorPicker value={color} onChange={setColor} size="sm" />
       </div>
       <div className="flex items-center gap-3 text-xs">
         {[
           { label: 'MQL', value: isMql, set: setIsMql },
-          { label: 'Meeting', value: isMeeting, set: setIsMeeting },
+          { label: 'Reunião (aqui o lead passa do SDR para o Closer)', value: isMeeting, set: setIsMeeting },
           { label: 'Final', value: isFinal, set: setIsFinal },
-          { label: 'Won', value: isWon, set: setIsWon },
-          { label: 'Default', value: isDefault, set: setIsDefault },
+          { label: 'Ganho', value: isWon, set: setIsWon },
+          { label: 'Inicial', value: isDefault, set: setIsDefault },
         ].map((flag) => (
           <label key={flag.label} className="flex items-center gap-1 cursor-pointer">
             <input
@@ -143,6 +149,9 @@ export default function PipelinesPage() {
   const [editingStatus, setEditingStatus] = useState<string | null>(null);
 
   // New pipeline dialog
+  const [pastas, setPastas] = useState<Pasta[]>([]);
+  const [novaPasta, setNovaPasta] = useState('');
+  const [nomePastaNova, setNomePastaNova] = useState('');
   const [showNewPipeline, setShowNewPipeline] = useState(false);
   const [newPipelineName, setNewPipelineName] = useState('');
   const [newPipelineDesc, setNewPipelineDesc] = useState('');
@@ -156,8 +165,10 @@ export default function PipelinesPage() {
     try {
       const res = await api.get('/pipelines');
       setPipelines(res.data.data);
+      const f = await api.get('/pipeline-folders');
+      setPastas(f.data.data ?? f.data);
     } catch {
-      toast.error('Erro ao carregar pipelines');
+      toast.error('Erro ao carregar funis');
     } finally {
       setLoading(false);
     }
@@ -178,25 +189,47 @@ export default function PipelinesPage() {
       await api.post('/pipelines', {
         name: newPipelineName,
         description: newPipelineDesc || undefined,
+        folderId: novaPasta || undefined,
       });
-      toast.success('Pipeline criado');
+      toast.success('Funil criado');
       setShowNewPipeline(false);
       setNewPipelineName('');
       setNewPipelineDesc('');
+      setNovaPasta('');
       fetchPipelines();
     } catch {
-      toast.error('Erro ao criar pipeline');
+      toast.error('Erro ao criar funil');
+    }
+  };
+
+  const criarPasta = async () => {
+    try {
+      await api.post('/pipeline-folders', { name: nomePastaNova.trim() });
+      toast.success('Pasta criada');
+      setNomePastaNova('');
+      fetchPipelines();
+    } catch {
+      toast.error('Erro ao criar pasta (o nome já existe?)');
+    }
+  };
+
+  const mudarPasta = async (pipelineId: string, folderId: string) => {
+    try {
+      await api.patch(`/pipelines/${pipelineId}`, { folderId: folderId || null });
+      fetchPipelines();
+    } catch {
+      toast.error('Erro ao mover o funil de pasta');
     }
   };
 
   const handleDeletePipeline = async (id: string) => {
-    if (!confirm('Excluir este pipeline?')) return;
+    if (!confirm('Excluir este funil?')) return;
     try {
       await api.delete(`/pipelines/${id}`);
-      toast.success('Pipeline excluído');
+      toast.success('Funil excluído');
       fetchPipelines();
     } catch {
-      toast.error('Erro ao excluir pipeline');
+      toast.error('Erro ao excluir funil');
     }
   };
 
@@ -258,10 +291,23 @@ export default function PipelinesPage() {
   return (
     <div>
       <div className="flex items-center justify-between mb-4">
-        <h2 className="text-lg font-semibold">Pipelines</h2>
+        <h2 className="text-lg font-semibold">Funis</h2>
         <Button size="sm" onClick={() => setShowNewPipeline(true)}>
           <Plus className="h-4 w-4 mr-1" />
-          Novo Pipeline
+          Novo funil
+        </Button>
+      </div>
+
+      <div className="mb-4 flex items-center gap-2">
+        <Input
+          value={nomePastaNova}
+          onChange={(e) => setNomePastaNova(e.target.value)}
+          placeholder="Nome da nova pasta"
+          className="h-8 max-w-60 text-sm"
+        />
+        <Button size="sm" variant="outline" onClick={criarPasta} disabled={!nomePastaNova.trim()}>
+          <Plus className="h-4 w-4 mr-1" />
+          Criar pasta
         </Button>
       </div>
 
@@ -296,8 +342,21 @@ export default function PipelinesPage() {
                   />
                   <span className="font-medium text-sm">{pipeline.name}</span>
                   <span className="text-xs text-muted-foreground">
-                    ({pipeline.statuses.length} status)
+                    ({pipeline.statuses.length} etapas)
                   </span>
+                  <select
+                    className="h-6 rounded border bg-background px-1 text-xs"
+                    value={pipeline.folderId ?? ''}
+                    onClick={(e) => e.stopPropagation()}
+                    onKeyDown={(e) => e.stopPropagation()}
+                    onChange={(e) => mudarPasta(pipeline.id, e.target.value)}
+                    aria-label="Pasta do funil"
+                  >
+                    <option value="">Sem pasta</option>
+                    {pastas.map((p) => (
+                      <option key={p.id} value={p.id}>Pasta: {p.name}</option>
+                    ))}
+                  </select>
                 </div>
                 <Button
                   variant="ghost"
@@ -381,7 +440,7 @@ export default function PipelinesPage() {
       <Dialog open={showNewPipeline} onOpenChange={setShowNewPipeline}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Novo Pipeline</DialogTitle>
+            <DialogTitle>Novo funil</DialogTitle>
           </DialogHeader>
           <div className="space-y-3">
             <div className="space-y-1">
@@ -393,6 +452,19 @@ export default function PipelinesPage() {
               />
             </div>
             <div className="space-y-1">
+              <Label>Pasta (opcional)</Label>
+              <select
+                className="h-8 w-full rounded-md border bg-background px-2 text-sm"
+                value={novaPasta}
+                onChange={(e) => setNovaPasta(e.target.value)}
+              >
+                <option value="">Sem pasta</option>
+                {pastas.map((p) => (
+                  <option key={p.id} value={p.id}>{p.name}</option>
+                ))}
+              </select>
+            </div>
+            <div className="space-y-1">
               <Label>Descrição (opcional)</Label>
               <Input
                 value={newPipelineDesc}
@@ -402,7 +474,7 @@ export default function PipelinesPage() {
             </div>
           </div>
           <DialogFooter>
-            <Button onClick={handleCreatePipeline}>Criar Pipeline</Button>
+            <Button onClick={handleCreatePipeline}>Criar funil</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

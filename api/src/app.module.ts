@@ -21,6 +21,9 @@ import { InvestmentsModule } from './modules/investments/investments.module';
 import { DashboardModule } from './modules/dashboard/dashboard.module';
 import { WebhooksModule } from './modules/webhooks/webhooks.module';
 import { ApiKeysModule } from './modules/api-keys/api-keys.module';
+import { ProductsModule } from './modules/products/products.module';
+import { LossReasonsModule } from './modules/loss-reasons/loss-reasons.module';
+import { PipelineFoldersModule } from './modules/pipeline-folders/pipeline-folders.module';
 import { McpModule } from './modules/mcp/mcp.module';
 import { BackupsModule } from './modules/backups/backups.module';
 import { LeadTrackingModule } from './modules/lead-tracking/lead-tracking.module';
@@ -60,6 +63,9 @@ import { HealthController } from './health.controller';
     WebhooksModule,
     ApiKeysModule,
     McpModule,
+    ProductsModule,
+    LossReasonsModule,
+    PipelineFoldersModule,
     BackupsModule,
     LeadTrackingModule,
     PublicApiModule,

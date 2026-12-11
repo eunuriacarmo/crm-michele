@@ -22,6 +22,8 @@ interface Tag {
   id: string;
   name: string;
   color: string;
+  group?: string | null;
+  description?: string | null;
 }
 
 export default function TagsPage() {
@@ -33,13 +35,15 @@ export default function TagsPage() {
   const [editingTag, setEditingTag] = useState<Tag | null>(null);
   const [name, setName] = useState('');
   const [color, setColor] = useState('#6366f1');
+  const [group, setGroup] = useState('');
+  const [description, setDescription] = useState('');
 
   const fetchTags = useCallback(async () => {
     try {
       const res = await api.get('/tags');
       setTags(res.data.data);
     } catch {
-      toast.error('Erro ao carregar tags');
+      toast.error('Erro ao carregar as etiquetas');
     } finally {
       setLoading(false);
     }
@@ -53,6 +57,8 @@ export default function TagsPage() {
     setEditingTag(null);
     setName('');
     setColor('#6366f1');
+    setGroup('');
+    setDescription('');
     setDialogOpen(true);
   };
 
@@ -60,6 +66,8 @@ export default function TagsPage() {
     setEditingTag(tag);
     setName(tag.name);
     setColor(tag.color);
+    setGroup(tag.group ?? '');
+    setDescription(tag.description ?? '');
     setDialogOpen(true);
   };
 
@@ -67,34 +75,34 @@ export default function TagsPage() {
     if (!name.trim()) return;
     try {
       if (editingTag) {
-        await api.patch(`/tags/${editingTag.id}`, { name, color });
-        toast.success('Tag atualizada');
+        await api.patch(`/tags/${editingTag.id}`, { name, color, group, description });
+        toast.success('Etiqueta atualizada');
       } else {
-        await api.post('/tags', { name, color });
-        toast.success('Tag criada');
+        await api.post('/tags', { name, color, group, description });
+        toast.success('Etiqueta criada');
       }
       setDialogOpen(false);
       fetchTags();
     } catch {
-      toast.error('Erro ao salvar tag');
+      toast.error('Erro ao salvar a etiqueta');
     }
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm('Excluir esta tag?')) return;
+    if (!confirm('Excluir esta etiqueta?')) return;
     try {
       await api.delete(`/tags/${id}`);
-      toast.success('Tag excluída');
+      toast.success('Etiqueta excluída');
       fetchTags();
     } catch {
-      toast.error('Erro ao excluir tag');
+      toast.error('Erro ao excluir a etiqueta');
     }
   };
 
   if (loading) {
     return (
       <div>
-        <h2 className="text-lg font-semibold mb-4">Tags</h2>
+        <h2 className="text-lg font-semibold mb-4">Etiquetas (tags)</h2>
         <div className="space-y-2">
           <Skeleton className="h-10 w-full" />
           <Skeleton className="h-10 w-full" />
@@ -107,10 +115,10 @@ export default function TagsPage() {
   return (
     <div>
       <div className="flex items-center justify-between mb-4">
-        <h2 className="text-lg font-semibold">Tags</h2>
+        <h2 className="text-lg font-semibold">Etiquetas (tags)</h2>
         <Button size="sm" onClick={openCreate}>
           <Plus className="h-4 w-4 mr-1" />
-          Nova Tag
+          Nova etiqueta
         </Button>
       </div>
 
@@ -119,7 +127,9 @@ export default function TagsPage() {
           <thead>
             <tr className="border-b bg-muted/30">
               <th className="text-left font-medium px-4 py-2">Nome</th>
-              <th className="text-left font-medium px-4 py-2">Preview</th>
+              <th className="text-left font-medium px-4 py-2">Grupo</th>
+              <th className="text-left font-medium px-4 py-2">Descrição</th>
+              <th className="text-left font-medium px-4 py-2">Aparência</th>
               <th className="text-right font-medium px-4 py-2 w-24">Ações</th>
             </tr>
           </thead>
@@ -127,6 +137,8 @@ export default function TagsPage() {
             {tags.map((tag) => (
               <tr key={tag.id} className="border-b last:border-b-0 hover:bg-muted/20">
                 <td className="px-4 py-2">{tag.name}</td>
+                <td className="px-4 py-2 text-muted-foreground">{tag.group || '—'}</td>
+                <td className="px-4 py-2 text-muted-foreground">{tag.description || '—'}</td>
                 <td className="px-4 py-2">
                   <Badge
                     style={{ backgroundColor: tag.color, color: '#fff' }}
@@ -157,8 +169,8 @@ export default function TagsPage() {
             ))}
             {tags.length === 0 && (
               <tr>
-                <td colSpan={3} className="px-4 py-6 text-center text-muted-foreground">
-                  Nenhuma tag cadastrada.
+                <td colSpan={5} className="px-4 py-6 text-center text-muted-foreground">
+                  Nenhuma etiqueta cadastrada.
                 </td>
               </tr>
             )}
@@ -170,7 +182,7 @@ export default function TagsPage() {
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{editingTag ? 'Editar Tag' : 'Nova Tag'}</DialogTitle>
+            <DialogTitle>{editingTag ? 'Editar etiqueta' : 'Nova etiqueta'}</DialogTitle>
           </DialogHeader>
           <div className="space-y-3">
             <div className="space-y-1">
@@ -182,13 +194,21 @@ export default function TagsPage() {
               />
             </div>
             <div className="space-y-1">
+              <Label>Grupo (opcional)</Label>
+              <Input value={group} onChange={(e) => setGroup(e.target.value)} placeholder="Ex: disparo, qualificação" />
+            </div>
+            <div className="space-y-1">
+              <Label>Descrição (opcional)</Label>
+              <Input value={description} onChange={(e) => setDescription(e.target.value)} />
+            </div>
+            <div className="space-y-1">
               <Label>Cor</Label>
               <ColorPicker value={color} onChange={setColor} />
             </div>
           </div>
           <DialogFooter>
             <Button onClick={handleSave}>
-              {editingTag ? 'Salvar' : 'Criar Tag'}
+              {editingTag ? 'Salvar' : 'Criar etiqueta'}
             </Button>
           </DialogFooter>
         </DialogContent>

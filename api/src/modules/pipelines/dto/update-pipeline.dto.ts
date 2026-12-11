@@ -12,4 +12,8 @@ export class UpdatePipelineDto {
   @IsBoolean()
   @IsOptional()
   isArchived?: boolean;
+
+  @IsString()
+  @IsOptional()
+  folderId?: string | null;
 }

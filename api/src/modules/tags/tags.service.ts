@@ -18,7 +18,7 @@ export class TagsService {
   async findAll(orgId: string) {
     return this.prisma.tag.findMany({
       where: { organizationId: orgId },
-      orderBy: { name: 'asc' },
+      orderBy: [{ group: 'asc' }, { name: 'asc' }],
     });
   }
 
@@ -35,6 +35,8 @@ export class TagsService {
         organizationId: orgId,
         name: dto.name,
         color: dto.color,
+        group: dto.group?.trim() || null,
+        description: dto.description?.trim() || null,
       },
     });
   }
