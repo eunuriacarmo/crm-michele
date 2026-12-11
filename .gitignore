@@ -2,8 +2,10 @@
 .env
 .env.local
 .env.*.local
-backups/
-*.sql
+/backups/
+*.sql.gz
+/*.sql
+/local/*.sql
 *.tar.gz
 
 # Dependencias e arquivos gerados
