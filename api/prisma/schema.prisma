@@ -771,3 +771,19 @@ model InboundWebhookLog {
   @@index([webhookId, createdAt(sort: Desc)])
   @@map("inbound_webhook_logs")
 }
+
+// ─── Backups ────────────────────────────────────────────────
+
+model BackupLog {
+  id             String   @id @default(cuid())
+  organizationId String   @map("organization_id")
+  userId         String   @map("user_id")
+  userName       String   @map("user_name")
+  filename       String
+  sizeBytes      Int      @map("size_bytes")
+  appVersion     String   @map("app_version")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  @@index([organizationId, createdAt])
+  @@map("backup_logs")
+}

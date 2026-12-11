@@ -10,7 +10,8 @@ COPY . .
 RUN npx prisma generate && npm run build
 
 FROM node:22-alpine
-RUN apk add --no-cache openssl
+# postgresql-client fornece o pg_dump usado no botão "Baixar backup"
+RUN apk add --no-cache openssl postgresql-client
 WORKDIR /app
 ENV NODE_ENV=production
 COPY --from=builder /app/node_modules ./node_modules

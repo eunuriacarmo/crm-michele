@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
   Building2,
+  KeyRound,
+  DatabaseBackup,
   Kanban,
   Tags,
   Globe,
@@ -15,12 +17,14 @@ import { cn } from '@/lib/utils';
 
 const settingsNav = [
   { href: '/settings/organization', label: 'Organização', icon: Building2 },
-  { href: '/settings/pipelines', label: 'Pipelines', icon: Kanban },
-  { href: '/settings/tags', label: 'Tags', icon: Tags },
+  { href: '/settings/pipelines', label: 'Funis', icon: Kanban },
+  { href: '/settings/tags', label: 'Etiquetas (tags)', icon: Tags },
   { href: '/settings/lead-sources', label: 'Fontes de Origem', icon: Globe },
   { href: '/settings/automations', label: 'Automações', icon: Zap },
   { href: '/settings/webhooks', label: 'Webhooks de entrada', icon: Webhook },
-  { href: '/settings/team', label: 'Time', icon: Users },
+  { href: '/settings/team', label: 'Equipe', icon: Users },
+  { href: '/settings/api-keys', label: 'Chaves de API', icon: KeyRound },
+  { href: '/settings/backup', label: 'Backup', icon: DatabaseBackup },
 ];
 
 export default function SettingsLayout({

@@ -44,6 +44,7 @@ services:
       NODE_OPTIONS: --max-old-space-size=384
       API_PORT: 3333
       DATABASE_URL: postgresql://crm:${CRM_DB_PASSWORD}@db:5432/crm_dev
+      APP_VERSION: ${CRM_VERSION}
       REDIS_URL: redis://redis:6379
       JWT_SECRET: ${CRM_JWT_SECRET}
       JWT_REFRESH_SECRET: ${CRM_JWT_REFRESH_SECRET}
