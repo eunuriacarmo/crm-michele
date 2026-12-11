@@ -1,7 +1,9 @@
 'use client';
 
 import { useEffect, useState, useCallback } from 'react';
+import { useRouter } from 'next/navigation';
 import { useAuthStore } from '@/stores/auth.store';
+import { ehRestrito } from '@/lib/papeis';
 import api from '@/lib/api';
 import { formatCurrency } from '@/lib/format';
 import { Card, CardContent } from '@/components/ui/card';
@@ -108,7 +110,7 @@ function getDateRange(period: Period): { dateFrom?: string; dateTo?: string } {
 
 /* ---------- component ---------- */
 
-export default function DashboardPage() {
+function PainelGeral() {
   const user = useAuthStore((s) => s.user);
 
   const [pipelines, setPipelines] = useState<Pipeline[]>([]);
@@ -379,4 +381,25 @@ export default function DashboardPage() {
       </div>
     </div>
   );
+}
+
+/** SDR e Closer não têm painel geral: vão direto para o primeiro funil. */
+export default function DashboardPage() {
+  const router = useRouter();
+  const papel = useAuthStore((s) => s.organization?.role);
+  const restrito = ehRestrito(papel);
+
+  useEffect(() => {
+    if (!restrito) return;
+    api
+      .get('/pipelines')
+      .then(({ data }) => {
+        const lista = data.data ?? data;
+        if (lista?.[0]) router.replace(`/pipelines/${lista[0].id}/board`);
+      })
+      .catch(() => {});
+  }, [restrito, router]);
+
+  if (restrito) return null;
+  return <PainelGeral />;
 }

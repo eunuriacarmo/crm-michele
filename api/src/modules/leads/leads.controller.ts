@@ -17,6 +17,7 @@ import { MoveLeadDto } from './dto/move-lead.dto';
 import { AssignLeadDto } from './dto/assign-lead.dto';
 import { BulkMoveDto, BulkAssignDto, BulkDeleteDto } from './dto/bulk-action.dto';
 import { CurrentOrg, CurrentUser } from '../../common/decorators/current-user.decorator';
+import { ehRestrito } from '../../common/lead-scope';
 import type { JwtUser } from '../../common/decorators/current-user.decorator';
 
 @Controller()
@@ -31,12 +32,15 @@ export class LeadsController {
     @Body() dto: CreateLeadDto,
   ) {
     dto.pipelineId = pipelineId;
+    // SDR e Closer só criam leads para si mesmos.
+    if (ehRestrito(user.role)) dto.assigneeId = user.sub;
     return this.service.create(orgId, user.sub, dto);
   }
 
   @Get('pipelines/:pipelineId/leads')
   findByPipeline(
     @CurrentOrg() orgId: string,
+    @CurrentUser() user: JwtUser,
     @Param('pipelineId') pipelineId: string,
     @Query('statusId') statusId?: string,
     @Query('assigneeId') assigneeId?: string,
@@ -50,6 +54,7 @@ export class LeadsController {
       search,
       limit: limit ? parseInt(limit, 10) : undefined,
       cursor,
+      visao: ehRestrito(user.role) ? { role: user.role, userId: user.sub } : undefined,
     });
   }
 
