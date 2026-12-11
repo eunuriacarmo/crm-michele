@@ -1,40 +1,45 @@
-# CRM Michele Grave — implantação
+# CRM Michele Grave
 
-Este repositório guarda a configuração de implantação do CRM que roda em um
-VPS da Hostinger (Docker + Traefik), dentro da pasta `/root/crm-michele`
-daquele servidor. Ele é um projeto separado do agente Mi Responde, que roda
-no mesmo servidor, em `/opt/agente-responder`, e não deve ser tocado por
-nenhum processo relacionado a este repositório.
+Este repositório é o lugar oficial de tudo do CRM da Michele: o código, a
+configuração do servidor e os scripts de atualização. Nada do CRM deve
+depender de estar só no computador de alguém.
 
-## O que este repositório contém hoje
+## O que tem aqui
 
-- `docker-compose.yml`: a definição dos quatro containers (banco Postgres,
-  Redis, API e o site), incluindo como o Traefik expõe cada um na internet.
-- `atualizar-remoto.sh`: script rodado diretamente no servidor para subir
-  uma nova versão do CRM. Faz backup do banco, carrega as novas imagens
-  (a partir de um arquivo `crm-imagens-<versao>.tar.gz` colocado manualmente
-  na pasta) e reinicia os containers na nova versão.
-- `reverter-remoto.sh`: script irmão do anterior, para voltar a uma versão
-  anterior cuja imagem ainda esteja carregada no servidor.
-- `.env.example`: lista os nomes das variáveis de ambiente necessárias,
-  sem valores reais. O `.env` de verdade, com senhas e segredos, fica só
-  no servidor e nunca deve ser commitado aqui.
+| Pasta ou arquivo | O que é |
+|---|---|
+| `api/` | A API (NestJS + Prisma + PostgreSQL). Tem os módulos de leads, funis, tags, automações, webhooks de entrada, chaves de API e equipe. |
+| `web/` | O site do CRM (Next.js), o que a equipe usa no navegador. |
+| `mcp/` | Servidor MCP, para o Claude consultar e operar o CRM. |
+| `docs/` | Documentos de arquitetura e padrões do projeto. |
+| `docker-compose.yml`, `.env.example` | **Produção** na VPS da Hostinger (Docker + Traefik), pasta `/root/crm-michele` do servidor. |
+| `atualizar-remoto.sh`, `reverter-remoto.sh` | Rodam na VPS: subir uma versão nova do CRM (com backup do banco antes) e voltar para uma anterior. |
+| `local/` | Rodar o CRM no computador (Windows): `INSTALAR.bat` (uma vez), `INICIAR.bat` e `ATUALIZAR.bat`, com o compose e o `.env.example` de teste. Usa senhas de exemplo, nunca as de produção. |
 
-## O que ainda não está aqui
+O CRM roda como projeto separado do agente Mi Responde, que fica em
+`/opt/agente-responder` no mesmo servidor e não deve ser tocado por nada
+daqui.
 
-O código fonte da aplicação (o que gera as imagens `crm-michele-api` e
-`crm-michele-web`) não está neste repositório. As imagens chegam ao
-servidor já compiladas, como um arquivo `.tar.gz`, então o código fonte
-em si provavelmente vive em outra máquina (de quem programa o CRM). Trazer
-esse código para cá é um passo separado, pendente.
+## Regras de segurança
 
-## Fluxo de atualização hoje (manual)
+- O arquivo `.env` de verdade, com senhas e segredos, fica só no servidor e
+  **nunca** vai para o GitHub (o `.gitignore` já bloqueia).
+- Backups do banco (`backups/`, `*.sql`) e pacotes de imagens (`*.tar.gz`)
+  também ficam de fora.
 
-1. O código é alterado e as imagens são construídas em outra máquina.
-2. As imagens são exportadas e compactadas como `crm-imagens-<versao>.tar.gz`.
-3. Esse arquivo é colocado em `/root/crm-michele` no servidor.
+## Como a versão chega na VPS hoje (manual)
+
+1. O código é alterado e as imagens `crm-michele-api` e `crm-michele-web`
+   são construídas.
+2. As imagens são exportadas como `crm-imagens-<versao>.tar.gz`.
+3. O arquivo é colocado em `/root/crm-michele` no servidor.
 4. No servidor, roda-se `./atualizar-remoto.sh <versao>`.
 
-Não existe, até o momento, nenhuma atualização automática a partir deste
-repositório: subir uma alteração aqui no GitHub não muda nada no servidor
-por si só. Isso exigiria configurar um pipeline de implantação à parte.
+Subir uma alteração aqui no GitHub **não muda nada** na VPS por si só.
+
+## O que ainda falta neste repositório
+
+- Os **Dockerfiles** da `api/` e da `web/` (o que transforma o código nas
+  imagens que rodam na VPS) não vieram junto do código. Sem eles não dá para
+  reconstruir a versão da VPS a partir daqui. Pendente: localizar ou recriar.
+- Confirmar que o código aqui é exatamente a versão que está rodando na VPS.
