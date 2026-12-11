@@ -28,6 +28,7 @@ import { validateEnv } from './common/config/env.validation';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
 import { OrgMemberGuard } from './common/guards/org-member.guard';
 import { RolesGuard } from './common/guards/roles.guard';
+import { LeadScopeGuard } from './common/guards/lead-scope.guard';
 import { HealthController } from './health.controller';
 
 @Module({
@@ -65,6 +66,7 @@ import { HealthController } from './health.controller';
     { provide: APP_GUARD, useClass: JwtAuthGuard },
     { provide: APP_GUARD, useClass: OrgMemberGuard },
     { provide: APP_GUARD, useClass: RolesGuard },
+    { provide: APP_GUARD, useClass: LeadScopeGuard },
     { provide: APP_GUARD, useClass: ThrottlerGuard },
   ],
 })

@@ -7,6 +7,8 @@ const ROLE_HIERARCHY: Record<string, number> = {
   ADMIN: 3,
   MANAGER: 2,
   MEMBER: 1,
+  SDR: 1,
+  CLOSER: 1,
 };
 
 @Injectable()

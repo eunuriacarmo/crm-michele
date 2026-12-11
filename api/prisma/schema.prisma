@@ -13,6 +13,8 @@ enum MembershipRole {
   ADMIN
   MANAGER
   MEMBER
+  SDR
+  CLOSER
 }
 
 enum InvitationStatus {

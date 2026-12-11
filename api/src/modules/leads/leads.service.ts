@@ -4,6 +4,7 @@ import {
   ConflictException,
   BadRequestException,
 } from '@nestjs/common';
+import { filtroEtapa } from '../../common/lead-scope';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AutomationsService } from '../automations/automations.service';
 import { CreateLeadDto } from './dto/create-lead.dto';
@@ -133,6 +134,7 @@ export class LeadsService {
       search?: string;
       limit?: number;
       cursor?: string;
+      visao?: { role: string; userId: string };
     },
   ) {
     const where: any = {
@@ -141,8 +143,20 @@ export class LeadsService {
       deletedAt: null,
     };
 
+    if (filters?.visao) {
+      // SDR/Closer: só os leads deles e só as etapas da função deles.
+      where.assigneeId = filters.visao.userId;
+      const reuniao = await this.prisma.pipelineStatus.findFirst({
+        where: { pipelineId, isMeeting: true },
+        orderBy: { position: 'asc' },
+        select: { position: true },
+      });
+      const etapa = filtroEtapa(filters.visao.role, reuniao?.position);
+      if (etapa) where.status = etapa;
+    }
+
     if (filters?.statusId) where.statusId = filters.statusId;
-    if (filters?.assigneeId) where.assigneeId = filters.assigneeId;
+    if (filters?.assigneeId && !filters?.visao) where.assigneeId = filters.assigneeId;
     if (filters?.search) {
       where.OR = [
         { title: { contains: filters.search, mode: 'insensitive' } },

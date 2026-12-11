@@ -24,6 +24,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import api from '@/lib/api';
+import { nomePapel, DESCRICAO_PAPEIS } from '@/lib/papeis';
 
 interface Member {
   id: string;
@@ -47,7 +48,7 @@ export default function TeamPage() {
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [inviteEmail, setInviteEmail] = useState('');
-  const [inviteRole, setInviteRole] = useState('MEMBER');
+  const [inviteRole, setInviteRole] = useState('SDR');
   const [inviting, setInviting] = useState(false);
 
   const fetchData = async () => {
@@ -81,7 +82,7 @@ export default function TeamPage() {
       toast.success(`Convite enviado para ${inviteEmail}`);
       setDialogOpen(false);
       setInviteEmail('');
-      setInviteRole('MEMBER');
+      setInviteRole('SDR');
       fetchData();
     } catch (err: any) {
       toast.error(err.response?.data?.message || 'Erro ao enviar convite');
@@ -104,20 +105,22 @@ export default function TeamPage() {
     ADMIN: 'bg-blue-100 text-blue-800',
     MANAGER: 'bg-purple-100 text-purple-800',
     MEMBER: 'bg-gray-100 text-gray-800',
+    SDR: 'bg-green-100 text-green-800',
+    CLOSER: 'bg-orange-100 text-orange-800',
   };
 
   return (
     <div>
       <div className="flex items-center justify-between mb-4">
-        <h2 className="text-lg font-semibold">Time</h2>
+        <h2 className="text-lg font-semibold">Equipe</h2>
         <Button size="sm" onClick={() => setDialogOpen(true)}>
           <UserPlus className="h-4 w-4 mr-2" />
-          Convidar membro
+          Convidar pessoa
         </Button>
         <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>Convidar novo membro</DialogTitle>
+              <DialogTitle>Convidar nova pessoa</DialogTitle>
             </DialogHeader>
             <div className="space-y-4 pt-2">
               <div className="space-y-2">
@@ -136,11 +139,14 @@ export default function TeamPage() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="ADMIN">Admin</SelectItem>
-                    <SelectItem value="MANAGER">Manager</SelectItem>
-                    <SelectItem value="MEMBER">Membro</SelectItem>
+                    <SelectItem value="ADMIN">Administrador</SelectItem>
+                    <SelectItem value="SDR">SDR</SelectItem>
+                    <SelectItem value="CLOSER">Closer</SelectItem>
                   </SelectContent>
                 </Select>
+                {DESCRICAO_PAPEIS[inviteRole] && (
+                  <p className="text-xs text-muted-foreground">{DESCRICAO_PAPEIS[inviteRole]}</p>
+                )}
               </div>
               <Button onClick={handleInvite} disabled={inviting || !inviteEmail} className="w-full">
                 {inviting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
@@ -164,7 +170,7 @@ export default function TeamPage() {
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b bg-muted/30">
-                  <th className="text-left font-medium px-4 py-2">Membro</th>
+                  <th className="text-left font-medium px-4 py-2">Pessoa</th>
                   <th className="text-left font-medium px-4 py-2">Email</th>
                   <th className="text-left font-medium px-4 py-2">Função</th>
                 </tr>
@@ -186,7 +192,7 @@ export default function TeamPage() {
                     <td className="px-4 py-2 text-muted-foreground">{m.email}</td>
                     <td className="px-4 py-2">
                       <Badge variant="secondary" className={`text-xs ${roleColors[m.role] || ''}`}>
-                        {m.role}
+                        {nomePapel(m.role)}
                       </Badge>
                     </td>
                   </tr>
@@ -209,7 +215,7 @@ export default function TeamPage() {
                           <td className="px-4 py-2">{inv.email}</td>
                           <td className="px-4 py-2">
                             <Badge variant="outline" className="text-xs">
-                              {inv.role}
+                              {nomePapel(inv.role)}
                             </Badge>
                           </td>
                           <td className="px-4 py-2 text-muted-foreground text-xs">
