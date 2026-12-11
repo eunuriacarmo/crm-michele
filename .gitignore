@@ -1,0 +1,30 @@
+# Segredos (nunca no GitHub)
+.env
+.env.local
+.env.*.local
+backups/
+*.sql
+*.tar.gz
+
+# Dependencias e arquivos gerados
+node_modules/
+dist/
+build/
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
+api/generated/
+
+# Sistema e editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.swo
+*.log
+npm-debug.log*
+
+# Lock dos pacotes do MCP fica de fora (so os da raiz, api e web entram)
+mcp/package-lock.json
