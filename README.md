@@ -39,7 +39,10 @@ Subir uma alteração aqui no GitHub **não muda nada** na VPS por si só.
 
 ## O que ainda falta neste repositório
 
-- Os **Dockerfiles** da `api/` e da `web/` (o que transforma o código nas
-  imagens que rodam na VPS) não vieram junto do código. Sem eles não dá para
-  reconstruir a versão da VPS a partir daqui. Pendente: localizar ou recriar.
+- Os **Dockerfiles** da `api/` e da `web/` foram **recriados** a partir das
+  imagens `1.0.0` que rodam na VPS (as originais não foram encontradas). A parte
+  final de cada imagem é fiel; a etapa de construção foi deduzida e **ainda não
+  foi testada**. Testar com `docker build` antes de usar numa versão nova.
+  A `web/next.config.ts` ganhou `output: "standalone"`, que a imagem em produção
+  já usava.
 - Confirmar que o código aqui é exatamente a versão que está rodando na VPS.
